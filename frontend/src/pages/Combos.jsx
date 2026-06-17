@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { AlertTriangle, Minus, Plus, Save, Trash2 } from 'lucide-react'
+import { AlertTriangle, Minus, Pencil, Plus, Save, Trash2, X } from 'lucide-react'
 import { api } from '../api/client.js'
 import { EmptyState } from '../components/EmptyState.jsx'
 import { StatusBadge } from '../components/StatusBadge.jsx'
@@ -21,6 +21,7 @@ function dishStatusBadgeClass(status) {
 
 export function Combos({ combos, dishes, specifications, refresh }) {
   const [form, setForm] = useState(emptyForm)
+  const [editingId, setEditingId] = useState(null)
   const [saving, setSaving] = useState(false)
 
   const specList = useMemo(() => {
@@ -77,31 +78,58 @@ export function Combos({ combos, dishes, specifications, refresh }) {
       return { ...current, items }
     })
 
+  const startEdit = (combo) => {
+    setEditingId(combo.id)
+    setForm({
+      name: combo.name,
+      description: combo.description,
+      status: combo.status,
+      discount_price: combo.discount_price ?? '',
+      items: combo.items.map((it) => ({ spec_id: it.spec_id, quantity: it.quantity })),
+    })
+  }
+
+  const cancelEdit = () => {
+    setEditingId(null)
+    setForm(emptyForm)
+  }
+
   const submit = async (event) => {
     event.preventDefault()
     setSaving(true)
     const payload = {
-      ...form,
+      name: form.name,
+      description: form.description,
+      status: form.status,
       discount_price: form.discount_price ? Number(form.discount_price) : null,
       items: form.items
         .filter((item) => item.spec_id)
         .map((item) => ({ spec_id: item.spec_id, quantity: Number(item.quantity) })),
     }
-    await api.createCombo(payload)
+    if (editingId) {
+      await api.updateCombo(editingId, payload)
+    } else {
+      await api.createCombo(payload)
+    }
+    setEditingId(null)
     setForm(emptyForm)
     setSaving(false)
     refresh()
   }
 
   const toggleStatus = async (combo) => {
+    if (editingId === combo.id) return
     await api.updateCombo(combo.id, { status: combo.status === 'active' ? 'paused' : 'active' })
     refresh()
   }
 
   const remove = async (combo) => {
+    if (editingId === combo.id) return
     await api.deleteCombo(combo.id)
     refresh()
   }
+
+  const formTitle = editingId ? '编辑套餐' : '新建套餐'
 
   return (
     <div className="two-column">
@@ -115,15 +143,31 @@ export function Combos({ combos, dishes, specifications, refresh }) {
         ) : (
           <div className="card-grid">
             {combos.map((combo) => (
-              <article className={`combo-card ${combo.has_risk ? 'has-risk' : ''}`} key={combo.id}>
+              <article
+                className={`combo-card ${combo.has_risk ? 'has-risk' : ''} ${editingId === combo.id ? 'is-editing' : ''}`}
+                key={combo.id}
+              >
                 <header>
                   <div>
                     <StatusBadge value={combo.status} />
                     <h3>{combo.name}</h3>
                   </div>
-                  <button className="danger icon-only" onClick={() => remove(combo)} type="button" title="删除套餐">
-                    <Trash2 size={15} />
-                  </button>
+                  <div className="card-actions">
+                    {editingId !== combo.id && (
+                      <button className="icon-only" type="button" onClick={() => startEdit(combo)} title="编辑套餐">
+                        <Pencil size={15} />
+                      </button>
+                    )}
+                    <button
+                      className="danger icon-only"
+                      onClick={() => remove(combo)}
+                      type="button"
+                      title="删除套餐"
+                      disabled={editingId === combo.id}
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
                 </header>
                 {combo.description && <p className="combo-desc">{combo.description}</p>}
                 {combo.has_risk && (
@@ -179,6 +223,7 @@ export function Combos({ combos, dishes, specifications, refresh }) {
                   className={combo.status === 'active' ? '' : 'primary'}
                   type="button"
                   onClick={() => toggleStatus(combo)}
+                  disabled={editingId === combo.id}
                 >
                   {combo.status === 'active' ? '暂停销售' : '启用销售'}
                 </button>
@@ -190,8 +235,15 @@ export function Combos({ combos, dishes, specifications, refresh }) {
 
       <section className="panel side-panel">
         <div className="section-title">
-          <h2>新建套餐</h2>
-          <Plus size={18} />
+          <h2>{formTitle}</h2>
+          <div style={{ display: 'flex', gap: 6 }}>
+            {editingId && (
+              <button className="icon-only" type="button" onClick={cancelEdit} title="取消编辑">
+                <X size={16} />
+              </button>
+            )}
+            <Plus size={18} />
+          </div>
         </div>
         <form className="form" onSubmit={submit}>
           <label>
@@ -297,7 +349,7 @@ export function Combos({ combos, dishes, specifications, refresh }) {
 
           <button className="primary" type="submit" disabled={saving}>
             <Save size={16} />
-            <span>{saving ? '保存中' : '保存套餐'}</span>
+            <span>{saving ? '保存中' : (editingId ? '更新套餐' : '保存套餐')}</span>
           </button>
         </form>
       </section>

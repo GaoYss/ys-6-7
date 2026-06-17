@@ -33,8 +33,12 @@ export function Catalog({ dishes, refresh }) {
   }
 
   const deleteDish = async (dish) => {
-    await api.deleteDish(dish.id)
-    refresh()
+    try {
+      await api.deleteDish(dish.id)
+      refresh()
+    } catch (err) {
+      alert(err.message || '删除失败')
+    }
   }
 
   return (

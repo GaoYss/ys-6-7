@@ -1,9 +1,10 @@
 import { MetricCard } from '../components/MetricCard.jsx'
 import { StatusBadge } from '../components/StatusBadge.jsx'
 
-export function Dashboard({ summary, ingredients, purchaseOrders, profitReport, loading }) {
+export function Dashboard({ summary, ingredients, purchaseOrders, profitReport, combos, loading }) {
   const topMargins = [...profitReport].sort((a, b) => b.gross_margin - a.gross_margin).slice(0, 4)
   const lowStock = ingredients.filter((item) => item.stock_qty <= item.safety_stock)
+  const riskyCombos = (combos || []).filter((c) => c.has_risk)
 
   if (loading && !summary) {
     return <div className="panel">数据加载中...</div>
@@ -13,8 +14,12 @@ export function Dashboard({ summary, ingredients, purchaseOrders, profitReport, 
     <div className="page-grid">
       <section className="metrics">
         <MetricCard label="在售菜品" value={summary?.active_dishes ?? 0} helper="当前可售 SKU 基础数" />
+        <MetricCard
+          label="在售套餐"
+          value={summary?.active_combos ?? 0}
+          helper={riskyCombos.length > 0 ? `${riskyCombos.length} 个含下架菜品风险` : '运行正常'}
+        />
         <MetricCard label="低库存原料" value={summary?.low_stock_items ?? 0} helper="低于或等于安全库存" />
-        <MetricCard label="待处理采购" value={summary?.pending_purchase_orders ?? 0} helper="草稿与已下单状态" />
         <MetricCard
           label="平均毛利率"
           value={`${Math.round((summary?.average_margin ?? 0) * 100)}%`}

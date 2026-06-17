@@ -30,8 +30,12 @@ export function Specifications({ dishes, specifications, refresh }) {
   }
 
   const remove = async (spec) => {
-    await api.deleteSpecification(spec.id)
-    refresh()
+    try {
+      await api.deleteSpecification(spec.id)
+      refresh()
+    } catch (err) {
+      alert(err.message || '删除失败')
+    }
   }
 
   const dishName = (id) => dishes.find((dish) => dish.id === id)?.name || '未知菜品'

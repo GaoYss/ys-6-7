@@ -2,6 +2,7 @@ from pydantic import BaseModel
 
 
 class ProfitLine(BaseModel):
+    type: str = "spec"
     dish_id: str
     dish_name: str
     spec_name: str
@@ -13,6 +14,7 @@ class ProfitLine(BaseModel):
 
 class FinanceSummary(BaseModel):
     active_dishes: int
+    active_combos: int = 0
     low_stock_items: int
     pending_purchase_orders: int
     average_margin: float

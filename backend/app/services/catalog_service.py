@@ -11,6 +11,14 @@ def _spec_with_profit(spec: dict) -> dict:
     return {**spec, "gross_profit": gross_profit, "gross_margin": gross_margin}
 
 
+def _find_combos_by_spec_ids(spec_ids: set[str]) -> list[str]:
+    linked = []
+    for combo in store.combos.values():
+        if any(item["spec_id"] in spec_ids for item in combo["items"]):
+            linked.append(combo["name"])
+    return linked
+
+
 def list_dishes() -> list[dict]:
     return list(store.dishes.values())
 
@@ -33,6 +41,12 @@ def delete_dish(dish_id: str) -> None:
     if dish_id not in store.dishes:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dish not found")
     linked_specs = [spec_id for spec_id, spec in store.specifications.items() if spec["dish_id"] == dish_id]
+    linked_combos = _find_combos_by_spec_ids(set(linked_specs))
+    if linked_combos:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"该菜品被以下套餐引用，无法删除：{', '.join(linked_combos)}",
+        )
     for spec_id in linked_specs:
         store.specifications.pop(spec_id)
     store.dishes.pop(dish_id)
@@ -67,5 +81,11 @@ def update_specification(spec_id: str, payload: SpecificationUpdate) -> dict:
 def delete_specification(spec_id: str) -> None:
     if spec_id not in store.specifications:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Specification not found")
+    linked_combos = _find_combos_by_spec_ids({spec_id})
+    if linked_combos:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"该规格被以下套餐引用，无法删除：{', '.join(linked_combos)}",
+        )
     store.specifications.pop(spec_id)
 
