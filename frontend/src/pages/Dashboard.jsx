@@ -30,13 +30,19 @@ export function Dashboard({ summary, ingredients, purchaseOrders, profitReport, 
       <section className="panel split-panel">
         <div>
           <div className="section-title">
-            <h2>高毛利规格</h2>
+            <h2>毛利排行</h2>
+            <span>单品 + 套餐</span>
           </div>
           <div className="list">
             {topMargins.map((line) => (
-              <div className="list-row" key={`${line.dish_id}-${line.spec_name}`}>
+              <div className="list-row" key={`${line.type}-${line.dish_id}-${line.spec_name}`}>
                 <div>
-                  <strong>{line.dish_name}</strong>
+                  <div className="list-row-title">
+                    <strong>{line.dish_name}</strong>
+                    <span className={`type-tag type-${line.type}`}>
+                      {line.type === 'combo' ? '套餐' : '单品'}
+                    </span>
+                  </div>
                   <span>{line.spec_name} · 成本 ¥{line.cost}</span>
                 </div>
                 <b>{Math.round(line.gross_margin * 100)}%</b>

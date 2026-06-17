@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, Save, Trash2 } from 'lucide-react'
+import { AlertTriangle, Plus, Save, Trash2 } from 'lucide-react'
 import { api } from '../api/client.js'
 import { EmptyState } from '../components/EmptyState.jsx'
 
@@ -14,35 +14,53 @@ const initialForm = {
 
 export function Specifications({ dishes, specifications, refresh }) {
   const [form, setForm] = useState(initialForm)
+  const [errorMsg, setErrorMsg] = useState('')
+  const [saving, setSaving] = useState(false)
 
   const updateField = (field, value) => setForm((current) => ({ ...current, [field]: value }))
 
   const submit = async (event) => {
     event.preventDefault()
-    await api.createSpecification({
-      ...form,
-      sale_price: Number(form.sale_price),
-      ingredient_cost: Number(form.ingredient_cost),
-      packaging_cost: Number(form.packaging_cost),
-    })
-    setForm(initialForm)
-    refresh()
+    setErrorMsg('')
+    setSaving(true)
+    try {
+      await api.createSpecification({
+        ...form,
+        sale_price: Number(form.sale_price),
+        ingredient_cost: Number(form.ingredient_cost),
+        packaging_cost: Number(form.packaging_cost),
+      })
+      setForm(initialForm)
+      setSaving(false)
+      refresh()
+    } catch (err) {
+      setSaving(false)
+      setErrorMsg(err.message || '操作失败')
+    }
   }
 
   const remove = async (spec) => {
+    setErrorMsg('')
     try {
       await api.deleteSpecification(spec.id)
       refresh()
     } catch (err) {
-      alert(err.message || '删除失败')
+      setErrorMsg(err.message || '删除失败')
     }
   }
 
   const dishName = (id) => dishes.find((dish) => dish.id === id)?.name || '未知菜品'
 
   return (
-    <div className="two-column">
-      <section className="panel">
+    <div className="page-grid">
+      {errorMsg && (
+        <div className="notice error">
+          <AlertTriangle size={16} />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+      <div className="two-column">
+        <section className="panel">
         <div className="section-title">
           <h2>规格与价格</h2>
           <span>{specifications.length} 个规格</span>
@@ -109,12 +127,13 @@ export function Specifications({ dishes, specifications, refresh }) {
             包装/损耗成本
             <input type="number" min="0" step="0.1" value={form.packaging_cost} onChange={(event) => updateField('packaging_cost', event.target.value)} required />
           </label>
-          <button className="primary" type="submit">
+          <button className="primary" type="submit" disabled={saving}>
             <Save size={16} />
-            <span>保存规格</span>
+            <span>{saving ? '保存中' : '保存规格'}</span>
           </button>
         </form>
       </section>
+      </div>
     </div>
   )
 }

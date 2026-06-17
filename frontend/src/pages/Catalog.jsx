@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, Save, Trash2 } from 'lucide-react'
+import { AlertTriangle, Plus, Save, Trash2 } from 'lucide-react'
 import { api } from '../api/client.js'
 import { EmptyState } from '../components/EmptyState.jsx'
 import { StatusBadge } from '../components/StatusBadge.jsx'
@@ -15,35 +15,51 @@ const emptyDish = {
 export function Catalog({ dishes, refresh }) {
   const [form, setForm] = useState(emptyDish)
   const [saving, setSaving] = useState(false)
+  const [errorMsg, setErrorMsg] = useState('')
 
   const updateField = (field, value) => setForm((current) => ({ ...current, [field]: value }))
 
   const submit = async (event) => {
     event.preventDefault()
+    setErrorMsg('')
     setSaving(true)
-    await api.createDish(form)
-    setForm(emptyDish)
-    setSaving(false)
-    refresh()
+    try {
+      await api.createDish(form)
+      setForm(emptyDish)
+      setSaving(false)
+      refresh()
+    } catch (err) {
+      setSaving(false)
+      setErrorMsg(err.message || '操作失败')
+    }
   }
 
   const pauseDish = async (dish) => {
+    setErrorMsg('')
     await api.updateDish(dish.id, { status: dish.status === 'active' ? 'paused' : 'active' })
     refresh()
   }
 
   const deleteDish = async (dish) => {
+    setErrorMsg('')
     try {
       await api.deleteDish(dish.id)
       refresh()
     } catch (err) {
-      alert(err.message || '删除失败')
+      setErrorMsg(err.message || '删除失败')
     }
   }
 
   return (
-    <div className="two-column">
-      <section className="panel">
+    <div className="page-grid">
+      {errorMsg && (
+        <div className="notice error">
+          <AlertTriangle size={16} />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+      <div className="two-column">
+        <section className="panel">
         <div className="section-title">
           <h2>菜品库维护</h2>
           <span>{dishes.length} 个菜品</span>
@@ -132,6 +148,7 @@ export function Catalog({ dishes, refresh }) {
           </button>
         </form>
       </section>
+      </div>
     </div>
   )
 }

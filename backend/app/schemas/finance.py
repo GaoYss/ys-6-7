@@ -10,6 +10,8 @@ class ProfitLine(BaseModel):
     cost: float
     gross_profit: float
     gross_margin: float
+    has_error: bool = False
+    error_detail: str = ""
 
 
 class FinanceSummary(BaseModel):

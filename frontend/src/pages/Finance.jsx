@@ -74,26 +74,34 @@ export function Finance({ profitReport, summary }) {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((line) => (
-                <tr key={`${line.type}-${line.dish_id}-${line.spec_name}`} className={line.type === 'combo' ? 'combo-row' : ''}>
-                  <td>
-                    <span className={`type-tag type-${line.type}`}>
-                      {line.type === 'combo' ? '套餐' : '单品'}
-                    </span>
-                  </td>
-                  <td><strong>{line.dish_name}</strong></td>
-                  <td>{line.spec_name}</td>
-                  <td>¥{line.sale_price}</td>
-                  <td>¥{line.cost}</td>
-                  <td>¥{line.gross_profit}</td>
-                  <td>
-                    <div className="margin-cell">
-                      <span style={{ width: `${Math.round(line.gross_margin * 100)}%` }} />
-                      <b>{Math.round(line.gross_margin * 100)}%</b>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+              {filtered.map((line) => {
+                const rowClass = line.has_error ? 'error-row' : (line.type === 'combo' ? 'combo-row' : '')
+                return (
+                  <tr key={`${line.type}-${line.dish_id}-${line.spec_name}`} className={rowClass}>
+                    <td>
+                      <span className={`type-tag type-${line.type}`}>
+                        {line.type === 'combo' ? '套餐' : '单品'}
+                      </span>
+                    </td>
+                    <td>
+                      <strong>{line.dish_name}</strong>
+                      {line.has_error && (
+                        <span className="error-detail">⚠️ {line.error_detail}</span>
+                      )}
+                    </td>
+                    <td>{line.spec_name}</td>
+                    <td>¥{line.sale_price}</td>
+                    <td>¥{line.cost}</td>
+                    <td>¥{line.gross_profit}</td>
+                    <td>
+                      <div className="margin-cell">
+                        <span style={{ width: `${Math.round(line.gross_margin * 100)}%` }} />
+                        <b>{Math.round(line.gross_margin * 100)}%</b>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>

@@ -1,6 +1,48 @@
 from app.data import store
 from app.services.catalog_service import _spec_with_profit
-from app.services.combo_service import _enrich_combo
+
+
+def _combo_profit_line(combo: dict) -> dict:
+    items_total_sale = 0.0
+    items_total_cost = 0.0
+    missing_items = []
+    valid_items_count = 0
+
+    for item in combo["items"]:
+        spec = store.specifications.get(item["spec_id"])
+        if not spec:
+            missing_items.append(f"规格ID:{item['spec_id']}(已删除)")
+            continue
+        dish = store.dishes.get(spec["dish_id"])
+        if not dish:
+            missing_items.append(f"{spec['name']}(菜品已删除)")
+            continue
+        spec_cost = spec["ingredient_cost"] + spec["packaging_cost"]
+        items_total_sale += spec["sale_price"] * item["quantity"]
+        items_total_cost += spec_cost * item["quantity"]
+        valid_items_count += 1
+
+    original_total = round(items_total_sale, 2)
+    total_cost = round(items_total_cost, 2)
+    final_price = round(combo.get("discount_price") or original_total, 2)
+    gross_profit = round(final_price - total_cost, 2)
+    gross_margin = round(gross_profit / final_price, 4) if final_price else 0
+
+    has_error = len(missing_items) > 0
+    error_msg = ", ".join(missing_items) if has_error else ""
+
+    return {
+        "type": "combo",
+        "dish_id": combo["id"],
+        "dish_name": "[套餐] " + combo["name"],
+        "spec_name": f"{valid_items_count}/{len(combo['items'])} 件组合",
+        "sale_price": final_price,
+        "cost": total_cost,
+        "gross_profit": gross_profit,
+        "gross_margin": gross_margin,
+        "has_error": has_error,
+        "error_detail": error_msg,
+    }
 
 
 def profit_report() -> list[dict]:
@@ -20,25 +62,13 @@ def profit_report() -> list[dict]:
                 "cost": round(enriched["ingredient_cost"] + enriched["packaging_cost"], 2),
                 "gross_profit": enriched["gross_profit"],
                 "gross_margin": enriched["gross_margin"],
+                "has_error": False,
+                "error_detail": "",
             }
         )
     for combo in store.combos.values():
-        try:
-            enriched = _enrich_combo(combo)
-            lines.append(
-                {
-                    "type": "combo",
-                    "dish_id": enriched["id"],
-                    "dish_name": "[套餐] " + enriched["name"],
-                    "spec_name": f"{len(enriched['items'])} 件组合",
-                    "sale_price": enriched["final_price"],
-                    "cost": enriched["total_cost"],
-                    "gross_profit": enriched["gross_profit"],
-                    "gross_margin": enriched["gross_margin"],
-                }
-            )
-        except Exception:
-            continue
+        line = _combo_profit_line(combo)
+        lines.append(line)
     return lines
 
 
