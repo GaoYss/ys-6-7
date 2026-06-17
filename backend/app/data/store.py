@@ -138,3 +138,29 @@ purchase_orders: dict[str, dict] = {
     }
 }
 
+combos: dict[str, dict] = {
+    "combo_classic": {
+        "id": "combo_classic",
+        "name": "经典双人套餐",
+        "description": "招牌肥牛+脆毛肚+菌菇拼盘，双人经典组合",
+        "status": "active",
+        "discount_price": 128.0,
+        "items": [
+            {"id": "ci_1", "spec_id": "spec_beef_large", "quantity": 1},
+            {"id": "ci_2", "spec_id": "spec_tripe_regular", "quantity": 1},
+            {"id": "ci_3", "spec_id": "spec_mushroom_regular", "quantity": 1},
+        ],
+    },
+    "combo_beef": {
+        "id": "combo_beef",
+        "name": "肥牛畅享套餐",
+        "description": "大份肥牛+小份肥牛，肉食爱好者首选",
+        "status": "active",
+        "discount_price": None,
+        "items": [
+            {"id": "ci_4", "spec_id": "spec_beef_large", "quantity": 1},
+            {"id": "ci_5", "spec_id": "spec_beef_small", "quantity": 2},
+        ],
+    },
+}
+

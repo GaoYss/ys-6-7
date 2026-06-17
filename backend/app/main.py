@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import dishes, finance, supply
+from app.api.routes import combo, dishes, finance, supply
 from app.core.config import settings
 
 app = FastAPI(title=settings.app_name)
@@ -15,6 +15,7 @@ app.add_middleware(
 )
 
 app.include_router(dishes.router, prefix=settings.api_prefix)
+app.include_router(combo.router, prefix=settings.api_prefix)
 app.include_router(supply.router, prefix=settings.api_prefix)
 app.include_router(finance.router, prefix=settings.api_prefix)
 

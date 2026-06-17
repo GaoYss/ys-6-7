@@ -39,5 +39,10 @@ export const api = {
     body: JSON.stringify({ status }),
   }),
   profitReport: () => request('/finance/profit-report'),
+  combos: () => request('/combos'),
+  combo: (id) => request(`/combos/${id}`),
+  createCombo: (payload) => request('/combos', { method: 'POST', body: JSON.stringify(payload) }),
+  updateCombo: (id, payload) => request(`/combos/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  deleteCombo: (id) => request(`/combos/${id}`, { method: 'DELETE' }),
 }
 
